@@ -15,6 +15,7 @@
   <a href="https://github.com/tepjey/italeem-notifier/stargazers"><img src="https://img.shields.io/github/stars/tepjey/italeem-notifier?style=flat-square" alt="Stars" /></a>
   <a href="https://github.com/tepjey/italeem-notifier/network/members"><img src="https://img.shields.io/github/forks/tepjey/italeem-notifier?style=flat-square" alt="Forks" /></a>
   <a href="https://github.com/tepjey/italeem-notifier/actions/workflows/poll.yml"><img src="https://img.shields.io/github/actions/workflow/status/tepjey/italeem-notifier/poll.yml?style=flat-square&label=Poller" alt="Workflow Status" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/tepjey/italeem-notifier?style=flat-square" alt="MIT License" /></a>
 </p>
 
 </div>
@@ -149,3 +150,11 @@ python -m src.main --seed                       # Mark current items as seen
 python -m src.main                              # Run a normal poll
 python -m pytest -v                             # Run unit tests
 ```
+
+---
+
+## Contributing & License
+
+- Contributions from IIUM students and developers are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+- Licensed under the [MIT License](LICENSE) © 2026 A'THIF UZAIR.
+
