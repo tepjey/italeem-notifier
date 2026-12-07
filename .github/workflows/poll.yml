@@ -24,6 +24,8 @@ jobs:
   poll:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      HAS_GIST: ${{ secrets.GIST_ID != '' && secrets.GIST_TOKEN != '' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -38,7 +40,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Cache state.json (fallback when Gist is not configured)
-        if: ${{ secrets.GIST_ID == '' || secrets.GIST_TOKEN == '' }}
+        if: env.HAS_GIST != 'true'
         uses: actions/cache@v4
         with:
           path: state.json
