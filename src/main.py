@@ -83,6 +83,32 @@ def cmd_test_email(config: Config) -> int:
     return 0
 
 
+def cmd_test_match(config: Config, query: str) -> int:
+    client = MoodleClient(config.italeem_base_url, config.italeem_token)
+    info = client.get_site_info()
+    courses = client.get_user_courses(
+        user_id=int(info["userid"]),
+        course_filters=config.course_filters,
+        include_past=config.include_past_courses,
+    )
+    activities = collect_activities(client, courses)
+    needle = query.strip().lower()
+    match = next(
+        (a for a in activities if needle in a.key.lower() or needle in a.title.lower()),
+        None,
+    )
+    if not match:
+        print(f"No activity matching {query!r} found across {len(courses)} course(s).", file=sys.stderr)
+        return 1
+
+    subj, html_body, plain_text = render_activity_email(match)
+    attachments = _download_small_attachments(client, match, config)
+    mailer = GmailMailer(config.gmail_user, config.gmail_app_password)
+    mailer.send(config.notify_email, f"[TEST] {subj}", html_body, plain_text, attachments=attachments)
+    print(f"Sent live test email: [TEST] {subj} (attachments={len(attachments)})")
+    return 0
+
+
 def cmd_poll(config: Config, force_seed: bool = False) -> int:
     client = MoodleClient(config.italeem_base_url, config.italeem_token)
     info = client.get_site_info()
@@ -146,6 +172,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="iTa'leEM Real-Time Activity Notifier")
     parser.add_argument("--check-token", action="store_true", help="Verify Moodle token and list monitored courses")
     parser.add_argument("--test-email", action="store_true", help="Send a sample notification email to verify Gmail UI")
+    parser.add_argument("--test-match", metavar="QUERY", help="Fetch a live activity matching QUERY/key and send a test email")
     parser.add_argument("--seed", action="store_true", help="Mark all current activities as seen without emailing")
     parser.add_argument("--decode-token", metavar="URL_OR_B64", help="Decode a moodlemobile://token=... URL into ITALEEM_TOKEN")
     args = parser.parse_args(argv)
@@ -160,6 +187,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.test_email:
             config = Config.from_env(require_moodle=False, require_email=True)
             return cmd_test_email(config)
+        if args.test_match:
+            config = Config.from_env(require_moodle=True, require_email=True)
+            return cmd_test_match(config, args.test_match)
 
         config = Config.from_env(require_moodle=True, require_email=True)
         return cmd_poll(config, force_seed=args.seed)

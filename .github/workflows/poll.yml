@@ -10,6 +10,11 @@ on:
         required: false
         default: false
         type: boolean
+      test_match:
+        description: "Optional: send a live test email for a matching activity title or key (e.g. Assignment 2)"
+        required: false
+        default: ""
+        type: string
 
 concurrency:
   group: italeem-poll
@@ -45,7 +50,9 @@ jobs:
           INCLUDE_PAST_COURSES: ${{ vars.INCLUDE_PAST_COURSES || 'false' }}
           ATTACH_FILES: ${{ vars.ATTACH_FILES || 'true' }}
         run: |
-          if [ "${{ inputs.test_email }}" = "true" ]; then
+          if [ -n "${{ inputs.test_match }}" ]; then
+            python -m src.main --test-match "${{ inputs.test_match }}"
+          elif [ "${{ inputs.test_email }}" = "true" ]; then
             python -m src.main --test-email
           else
             python -m src.main
