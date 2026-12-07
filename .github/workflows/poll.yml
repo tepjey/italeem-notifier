@@ -1,0 +1,41 @@
+name: Poll iTa'leEM Activities
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: italeem-poll
+  cancel-in-progress: false
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run iTa'leEM notifier
+        env:
+          ITALEEM_BASE_URL: ${{ vars.ITALEEM_BASE_URL || 'https://italeemc.iium.edu.my' }}
+          ITALEEM_TOKEN: ${{ secrets.ITALEEM_TOKEN }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL || secrets.GMAIL_USER }}
+          GIST_ID: ${{ secrets.GIST_ID }}
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          COURSE_FILTER: ${{ vars.COURSE_FILTER || '' }}
+          INCLUDE_PAST_COURSES: ${{ vars.INCLUDE_PAST_COURSES || 'false' }}
+          ATTACH_FILES: ${{ vars.ATTACH_FILES || 'true' }}
+        run: python -m src.main

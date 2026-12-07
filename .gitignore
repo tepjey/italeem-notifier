@@ -1,0 +1,23 @@
+# Secrets & local config
+.env
+.env.*
+!.env.example
+
+# Local state
+state.json
+*.state.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
