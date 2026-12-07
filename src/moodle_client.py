@@ -13,13 +13,29 @@ class MoodleAPIError(RuntimeError):
     """Raised when Moodle returns an API error or unexpected response."""
 
 
+class MoodleConnectionError(MoodleAPIError):
+    """Raised when Moodle cannot be reached after transient-error retries."""
+
+
+_RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
+
+
 class MoodleClient:
     """Thin wrapper around Moodle's REST webservice endpoint."""
 
-    def __init__(self, base_url: str, token: str, timeout: int = 25) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        token: str,
+        timeout: int = 25,
+        max_retries: int = 3,
+        retry_backoff: float = 2.0,
+    ) -> None:
         self.base_url = base_url.rstrip("/")
         self.token = token
         self.timeout = timeout
+        self.max_retries = max_retries
+        self.retry_backoff = retry_backoff
         self.endpoint = f"{self.base_url}/webservice/rest/server.php"
         self.session = requests.Session()
         self.session.headers.update({"User-Agent": "iTaleemNotifier/1.0"})
@@ -34,9 +50,27 @@ class MoodleClient:
         if params:
             payload.update(self._flatten_params(params))
 
-        response = self.session.post(self.endpoint, data=payload, timeout=self.timeout)
-        response.raise_for_status()
-        data = response.json()
+        last_exc: Exception | None = None
+        for attempt in range(self.max_retries + 1):
+            try:
+                response = self.session.post(self.endpoint, data=payload, timeout=self.timeout)
+                if response.status_code in _RETRYABLE_STATUS_CODES:
+                    response.raise_for_status()
+                response.raise_for_status()
+                data = response.json()
+                break
+            except requests.exceptions.HTTPError as exc:
+                status = exc.response.status_code if exc.response is not None else None
+                if status not in _RETRYABLE_STATUS_CODES:
+                    raise MoodleAPIError(f"{wsfunction} HTTP {status}: {exc}") from exc
+                last_exc = exc
+            except requests.exceptions.RequestException as exc:
+                last_exc = exc
+
+            if attempt < self.max_retries:
+                time.sleep(self.retry_backoff * (2**attempt))
+        else:
+            raise MoodleConnectionError(f"{wsfunction} failed after {self.max_retries + 1} attempts: {last_exc}") from last_exc
 
         if isinstance(data, dict) and ("exception" in data or "errorcode" in data):
             code = data.get("errorcode", "unknown_error")

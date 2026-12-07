@@ -11,7 +11,7 @@ from src.config import Config
 from src.detector import ActivityItem, collect_activities, find_new_activities, seed_state
 from src.email_template import render_activity_email, render_seed_confirmation_email
 from src.mailer import EmailAttachment, GmailMailer
-from src.moodle_client import MoodleAPIError, MoodleClient
+from src.moodle_client import MoodleAPIError, MoodleClient, MoodleConnectionError
 from src.state_store import create_state_store
 
 
@@ -111,18 +111,25 @@ def cmd_test_match(config: Config, query: str) -> int:
 
 def cmd_poll(config: Config, force_seed: bool = False) -> int:
     client = MoodleClient(config.italeem_base_url, config.italeem_token)
-    info = client.get_site_info()
-    user_id = int(info["userid"])
-    user_name = str(info.get("fullname") or "Student")
+    try:
+        info = client.get_site_info()
+        user_id = int(info["userid"])
+        user_name = str(info.get("fullname") or "Student")
 
-    courses = client.get_user_courses(
-        user_id=user_id,
-        course_filters=config.course_filters,
-        include_past=config.include_past_courses,
-    )
-    print(f"Polling {len(courses)} course(s) for {user_name}...")
+        courses = client.get_user_courses(
+            user_id=user_id,
+            course_filters=config.course_filters,
+            include_past=config.include_past_courses,
+        )
+        print(f"Polling {len(courses)} course(s) for {user_name}...")
 
-    activities = collect_activities(client, courses)
+        activities = collect_activities(client, courses)
+    except MoodleConnectionError as exc:
+        print(
+            f"[warn] Temporary network error contacting iTa'leEM: {exc}. Skipping this poll; will retry on next run.",
+            file=sys.stderr,
+        )
+        return 0
     store = create_state_store(config.state_file, config.gist_id, config.gist_token)
     state = store.load()
 

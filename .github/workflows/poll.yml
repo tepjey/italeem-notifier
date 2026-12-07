@@ -28,10 +28,10 @@ jobs:
       HAS_GIST: ${{ secrets.GIST_ID != '' && secrets.GIST_TOKEN != '' }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: "pip"
@@ -41,7 +41,7 @@ jobs:
 
       - name: Cache state.json (fallback when Gist is not configured)
         if: env.HAS_GIST != 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: state.json
           key: italeem-state-${{ github.run_id }}-${{ github.run_attempt }}
