@@ -37,6 +37,15 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      - name: Cache state.json (fallback when Gist is not configured)
+        if: ${{ secrets.GIST_ID == '' || secrets.GIST_TOKEN == '' }}
+        uses: actions/cache@v4
+        with:
+          path: state.json
+          key: italeem-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            italeem-state-
+
       - name: Run iTa'leEM notifier
         env:
           ITALEEM_BASE_URL: ${{ vars.ITALEEM_BASE_URL || 'https://italeemc.iium.edu.my' }}

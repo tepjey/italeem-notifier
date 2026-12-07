@@ -52,9 +52,9 @@ However, the post is **published and readable immediately** via Moodle's Web Ser
 
 ---
 
-## Setup Guide for IIUM Students (No Local Python Needed!)
+## Setup Guide for IIUM Students (3 Secrets, No Coding Needed!)
 
-You can deploy this **100% in the cloud for free** by forking this repository. Keeping your fork **public** gives you unlimited free GitHub Actions minutes while keeping all your tokens and passwords encrypted in **GitHub Secrets** (and your seen-activity history in a **private GitHub Gist**).
+You can deploy this **100% in the cloud for free** by forking this repository. Keeping your fork **public** gives you unlimited free GitHub Actions minutes while keeping all your tokens and passwords encrypted in **GitHub Secrets**.
 
 ### Step 1: Fork This Repository
 
@@ -64,22 +64,14 @@ Click **Fork** (top right) to create your own copy at `https://github.com/<your-
 
 ### Step 2: Get Your `ITALEEM_TOKEN`
 
-IIUM hides the standard Moodle *Security keys* page, so grab your Moodle Mobile token directly from your browser in 20 seconds:
-
 1. Log in to **[italeemc.iium.edu.my](https://italeemc.iium.edu.my)** in Chrome or Edge.
 2. Press **F12** → open the **Console** tab.
    *(If Chrome/Edge blocks pasting, type `allow pasting` and press **Enter** first.)*
-3. Paste and run:
+3. Paste and press **Enter**:
    ```js
    window.location.href = "https://italeemc.iium.edu.my/admin/tool/mobile/launch.php?service=moodle_mobile_app&passport=italeem123&urlscheme=moodlemobile"
    ```
-4. You'll see a red console error:
-   `Failed to launch 'moodlemobile://token=<BASE64_STRING>' because the scheme does not have a registered handler.`
-5. Copy the `<BASE64_STRING>` after `token=` and run this in the same console to decode your 32-character token:
-   ```js
-   atob("PASTE_BASE64_HERE").split(":::")[1]
-   ```
-   Copy the output — that is your **`ITALEEM_TOKEN`**.
+4. Copy the `moodlemobile://token=...` link from the red console message — you can paste the whole `moodlemobile://token=...` string directly as `ITALEEM_TOKEN` (the tool decodes it automatically!).
 
 ---
 
@@ -91,30 +83,17 @@ IIUM hides the standard Moodle *Security keys* page, so grab your Moodle Mobile 
 
 ---
 
-### Step 4: Create a Private Gist (`GIST_ID` & `GIST_TOKEN`)
+### Step 4: Add 3 Encrypted Secrets & Start Polling
 
-1. Go to [gist.github.com](https://gist.github.com):
-   - Filename: `italeem_state.json`
-   - Content: `{}`
-   - Click **Create secret gist** (keeps your activity history private).
-   - Copy the **Gist ID** from the URL (`https://gist.github.com/<username>/<GIST_ID>`).
-2. Go to **GitHub Settings → Developer settings → Personal access tokens → Tokens (classic)** (or Fine-grained with **Gists: Read and write**):
-   - Generate a token with the **`gist`** scope and copy it as **`GIST_TOKEN`**.
-
----
-
-### Step 5: Add Encrypted Secrets & Start Polling
-
-In your forked repo, go to **Settings → Secrets and variables → Actions → New repository secret** and add these **6 secrets**:
+In your forked repo, go to **Settings → Secrets and variables → Actions → New repository secret** and add these **3 secrets**:
 
 | Secret Name | Value |
 | :--- | :--- |
-| `ITALEEM_TOKEN` | Your 32-character token from Step 2 |
-| `GMAIL_USER` | Your Gmail address (used to send emails) |
+| `ITALEEM_TOKEN` | Your `moodlemobile://token=...` link (or 32-char token) from Step 2 |
+| `GMAIL_USER` | Your Gmail address (sends & receives the alerts) |
 | `GMAIL_APP_PASSWORD` | Your 16-character Gmail App Password from Step 3 |
-| `NOTIFY_EMAIL` | Email address where you want alerts delivered (can be Gmail, Yahoo, etc.) |
-| `GIST_ID` | Your secret Gist ID from Step 4 |
-| `GIST_TOKEN` | Your GitHub Gist token from Step 4 |
+
+*(Optional: add `NOTIFY_EMAIL` if you want alerts delivered to a different inbox like Yahoo/Outlook.)*
 
 Then go to **Actions → Poll iTa'leEM Activities → Run workflow** once:
 - It seeds all existing activities (so you won't get spammed) and sends your **"iTa'leEM Notifier Connected"** confirmation email.
@@ -123,6 +102,12 @@ Then go to **Actions → Poll iTa'leEM Activities → Run workflow** once:
 ---
 
 ## Optional Upgrades
+
+### Persistent Private Gist State (Recommended for Long-Term Use)
+By default, GitHub Actions saves your seen-activity history in its built-in cache (zero setup, works automatically). If you want permanent cloud state that never expires:
+1. Create a **secret gist** at [gist.github.com](https://gist.github.com) named `italeem_state.json` with `{}` inside, and copy its **Gist ID** from the URL.
+2. Create a GitHub token with the `gist` scope (`GIST_TOKEN`).
+3. Add `GIST_ID` and `GIST_TOKEN` to your repository's **Actions Secrets**.
 
 ### Faster Exact 2-Minute Polling (via cron-job.org)
 GitHub's built-in `schedule` runs every 5 minutes and can occasionally have 3–10 min queue delays. For exact **2-minute** polling:

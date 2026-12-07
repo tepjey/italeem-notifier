@@ -9,6 +9,7 @@ from src.detector import (
     find_new_activities,
     seed_state,
 )
+from src.config import _normalize_moodle_token
 from src.main import decode_mobile_token
 from src.moodle_client import MoodleClient
 from src.state_store import LocalJsonStateStore, NotifierState
@@ -175,4 +176,6 @@ def test_decode_mobile_token():
     b64 = base64.b64encode(b"sig123:::deadbeef1234567890abcdef12345678").decode("ascii")
     assert decode_mobile_token(f"moodlemobile://token={b64}") == "deadbeef1234567890abcdef12345678"
     assert decode_mobile_token(b64) == "deadbeef1234567890abcdef12345678"
+    assert _normalize_moodle_token(f"moodlemobile://token={b64}") == "deadbeef1234567890abcdef12345678"
+    assert _normalize_moodle_token("deadbeef1234567890abcdef12345678") == "deadbeef1234567890abcdef12345678"
 

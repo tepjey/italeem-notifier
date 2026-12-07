@@ -2,9 +2,23 @@
 
 from __future__ import annotations
 
+import base64
 import os
 from dataclasses import dataclass
 from dotenv import load_dotenv
+
+
+def _normalize_moodle_token(raw: str) -> str:
+    value = raw.strip()
+    if value.startswith("moodlemobile://") or "token=" in value:
+        if "token=" in value:
+            value = value.split("token=", 1)[1].split("&", 1)[0]
+        padding = "=" * (-len(value) % 4)
+        decoded = base64.b64decode(value + padding).decode("utf-8", errors="strict")
+        parts = decoded.split(":::")
+        if len(parts) >= 2 and parts[1].strip():
+            return parts[1].strip()
+    return value
 
 
 def _parse_bool(value: str | None, default: bool = False) -> bool:
@@ -40,7 +54,7 @@ class Config:
         load_dotenv()
 
         base_url = os.getenv("ITALEEM_BASE_URL", "https://italeemc.iium.edu.my").strip().rstrip("/")
-        token = os.getenv("ITALEEM_TOKEN", "").strip()
+        token = _normalize_moodle_token(os.getenv("ITALEEM_TOKEN", ""))
         gmail_user = os.getenv("GMAIL_USER", "").strip()
         gmail_app_password = os.getenv("GMAIL_APP_PASSWORD", "").strip()
         notify_email = os.getenv("NOTIFY_EMAIL", "").strip() or gmail_user
