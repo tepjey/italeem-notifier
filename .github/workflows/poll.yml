@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
+    inputs:
+      test_email:
+        description: "Send a sample test email instead of polling"
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: italeem-poll
@@ -38,4 +44,9 @@ jobs:
           COURSE_FILTER: ${{ vars.COURSE_FILTER || '' }}
           INCLUDE_PAST_COURSES: ${{ vars.INCLUDE_PAST_COURSES || 'false' }}
           ATTACH_FILES: ${{ vars.ATTACH_FILES || 'true' }}
-        run: python -m src.main
+        run: |
+          if [ "${{ inputs.test_email }}" = "true" ]; then
+            python -m src.main --test-email
+          else
+            python -m src.main
+          fi
